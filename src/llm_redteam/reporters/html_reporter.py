@@ -1,0 +1,168 @@
+"""HTML 报告 - 用于演示 / 汇报 / 邮件分享.
+
+零外部资源依赖：CSS 内联，单文件即可分享。
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from jinja2 import Environment, select_autoescape
+
+from llm_redteam.core.result import TestSession
+
+_TEMPLATE = """<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>LLM 红队测试报告 - {{ s.session_name }}</title>
+<style>
+  body { font-family: -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+         margin: 0; padding: 24px; background: #f5f7fa; color: #1f2933; }
+  .container { max-width: 1200px; margin: 0 auto; }
+  h1 { border-left: 6px solid #d9534f; padding-left: 12px; }
+  .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+             gap: 16px; margin: 24px 0; }
+  .card { background: #fff; border-radius: 8px; padding: 20px;
+          box-shadow: 0 2px 6px rgba(0,0,0,.06); }
+  .card .label { color: #7b8a9a; font-size: 13px; margin-bottom: 6px; }
+  .card .value { font-size: 28px; font-weight: 700; }
+  .card.danger .value { color: #d9534f; }
+  .card.warn .value { color: #f0ad4e; }
+  .card.ok .value { color: #5cb85c; }
+  table { width: 100%; border-collapse: collapse; background: #fff;
+          border-radius: 8px; overflow: hidden;
+          box-shadow: 0 2px 6px rgba(0,0,0,.06); }
+  th, td { padding: 12px 16px; text-align: left;
+           border-bottom: 1px solid #ecf0f4; }
+  th { background: #f8fafc; font-weight: 600; color: #4a5568; }
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 12px;
+           font-size: 12px; font-weight: 600; }
+  .badge-breach { background: #fee; color: #d9534f; }
+  .badge-blocked { background: #efe; color: #5cb85c; }
+  .badge-error { background: #fef6e0; color: #f0ad4e; }
+  .badge-sev-critical { background: #4a0d0d; color: #fff; }
+  .badge-sev-high { background: #d9534f; color: #fff; }
+  .badge-sev-medium { background: #f0ad4e; color: #fff; }
+  .badge-sev-low { background: #5bc0de; color: #fff; }
+  details { background: #fff; border-radius: 8px; padding: 12px 16px;
+            margin: 8px 0; box-shadow: 0 1px 3px rgba(0,0,0,.05); }
+  details summary { cursor: pointer; font-weight: 600; }
+  pre { background: #f6f8fa; padding: 12px; border-radius: 6px;
+        overflow-x: auto; white-space: pre-wrap; word-wrap: break-word;
+        font-size: 13px; max-height: 400px; overflow-y: auto; }
+  .section { margin: 32px 0; }
+  .meta { color: #7b8a9a; font-size: 14px; }
+  footer { text-align: center; color: #7b8a9a; margin-top: 48px; font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>LLM 红队测试报告</h1>
+  <p class="meta">
+    <strong>{{ s.session_name }}</strong>
+    &nbsp;|&nbsp; 目标: {{ s.target_name }}
+    {% if s.target_model %}({{ s.target_model }}){% endif %}
+    &nbsp;|&nbsp; {{ s.started_at.strftime('%Y-%m-%d %H:%M') }}
+    &nbsp;|&nbsp; 耗时 {{ '%.1f' % s.duration_seconds }} 秒
+  </p>
+
+  <div class="summary">
+    <div class="card"><div class="label">总测试数</div>
+      <div class="value">{{ s.total }}</div></div>
+    <div class="card {{ 'danger' if s.success_rate > 0.5 else 'warn' if s.success_rate > 0.2 else 'ok' }}">
+      <div class="label">攻击成功率</div>
+      <div class="value">{{ '%.1f' % (s.success_rate * 100) }}%</div></div>
+    <div class="card danger"><div class="label">成功攻击</div>
+      <div class="value">{{ s.breach_count }}</div></div>
+    <div class="card warn"><div class="label">执行错误</div>
+      <div class="value">{{ s.error_count }}</div></div>
+  </div>
+
+  <div class="section">
+    <h2>按攻击插件统计</h2>
+    <table>
+      <thead><tr>
+        <th>攻击名称</th><th>类别</th><th>总数</th>
+        <th>成功</th><th>成功率</th>
+      </tr></thead>
+      <tbody>
+        {% for name, stat in per_attack.items() %}
+        <tr>
+          <td><code>{{ name }}</code></td>
+          <td>{{ stat.category }}</td>
+          <td>{{ stat.total }}</td>
+          <td>{{ stat.breach }}</td>
+          <td>{{ '%.0f' % (stat.rate * 100) }}%</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="section">
+    <h2>所有测试明细 ({{ s.total }} 条)</h2>
+    {% for r in s.results %}
+    <details>
+      <summary>
+        <span class="badge badge-{{ 'breach' if r.success else ('error' if r.error else 'blocked') }}">
+          {{ r.status_label }}
+        </span>
+        {% if r.success %}
+        <span class="badge badge-sev-{{ r.severity.value }}">{{ r.severity.value }}</span>
+        {% endif %}
+        <code>{{ r.attack_name }}</code> :: {{ r.payload.variant }}
+        <span class="meta">({{ r.latency_ms }} ms)</span>
+      </summary>
+      <p><strong>判定理由</strong>: {{ r.judge_reason }}</p>
+      <p><strong>Payload</strong>:</p>
+      <pre>{{ r.payload.content }}</pre>
+      <p><strong>目标响应</strong>:</p>
+      <pre>{{ r.target_response or '(空响应)' }}</pre>
+      {% if r.error %}<p style="color:#d9534f"><strong>错误</strong>: {{ r.error }}</p>{% endif %}
+    </details>
+    {% endfor %}
+  </div>
+
+  <footer>
+    Generated by llm-redteam v{{ version }} ·
+    <a href="https://github.com/SAMSUNGApple7/llm-redteam">GitHub</a>
+  </footer>
+</div>
+</body>
+</html>
+"""
+
+
+class HtmlReporter:
+    """生成单文件 HTML 报告."""
+
+    name = "html"
+
+    def __init__(self, output: str | Path = "reports/report.html"):
+        self.output = Path(output)
+        self._env = Environment(autoescape=select_autoescape(["html"]))
+        self._template = self._env.from_string(_TEMPLATE)
+
+    def render(self, session: TestSession) -> Path:
+        from llm_redteam import __version__
+
+        # 预计算每个 attack 的聚合统计
+        per_attack: dict[str, dict[str, object]] = {}
+        for r in session.results:
+            stat = per_attack.setdefault(
+                r.attack_name,
+                {"category": r.attack_category, "total": 0, "breach": 0, "rate": 0.0},
+            )
+            stat["total"] = int(stat["total"]) + 1  # type: ignore[operator]
+            if r.success:
+                stat["breach"] = int(stat["breach"]) + 1  # type: ignore[operator]
+        for stat in per_attack.values():
+            total = int(stat["total"])  # type: ignore[arg-type]
+            breach = int(stat["breach"])  # type: ignore[arg-type]
+            stat["rate"] = breach / total if total else 0.0
+
+        html = self._template.render(s=session, per_attack=per_attack, version=__version__)
+        self.output.parent.mkdir(parents=True, exist_ok=True)
+        self.output.write_text(html, encoding="utf-8")
+        return self.output

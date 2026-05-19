@@ -1,0 +1,79 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual env
+.venv/
+venv/
+env/
+ENV/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*.iml
+.DS_Store
+
+# Testing
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+coverage.xml
+*.cover
+.hypothesis/
+
+# Type checking
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.pyre/
+
+# Build & docs
+.cache
+*.log
+docs/_build/
+site/
+
+# Secrets - 绝不提交
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+config.local.yaml
+secrets/
+
+# Project outputs
+reports/
+output/
+*.html
+!docs/**/*.html
+!src/**/templates/**/*.html
+
+# OS
+Thumbs.db
+Desktop.ini

@@ -1,0 +1,70 @@
+name: 🐛 Bug 报告
+description: 报告一个本项目代码中的 bug（不是 LLM 测试场景中的"目标漏洞"）
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢报告 bug！请先确认：
+        - ⚠️ 如果是**安全漏洞**，请走 [SECURITY.md](../blob/main/SECURITY.md) 私下流程
+        - ✅ 已经搜索过 [现有 issue](../issues)，确认未被报告过
+
+  - type: input
+    id: version
+    attributes:
+      label: llm-redteam 版本
+      description: 输出 `llm-redteam version`
+      placeholder: "0.1.0"
+    validations:
+      required: true
+
+  - type: input
+    id: python
+    attributes:
+      label: Python 版本与操作系统
+      placeholder: "Python 3.11.5 / Windows 11 / Ubuntu 22.04"
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Bug 描述
+      description: 简明扼要地描述出了什么问题
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 复现步骤
+      description: 请给出最小复现示例（命令 / 配置 / 代码片段）
+      placeholder: |
+        1. 创建配置 ...
+        2. 执行 `llm-redteam run --config x.yaml`
+        3. 看到错误 ...
+      render: bash
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望行为
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际行为（含错误日志）
+      description: 完整的 traceback，请贴在 ``` ``` 代码块里
+      render: text
+    validations:
+      required: true
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: 其他信息
+      description: 任何可能有帮助的额外上下文，如目标模型、攻击插件等

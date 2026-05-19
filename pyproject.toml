@@ -1,0 +1,89 @@
+[project]
+name = "llm-redteam"
+version = "0.1.0"
+description = "基于多攻击策略的大语言模型应用安全测试系统"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [
+    { name = "SAMSUNGApple7", email = "133615701+SAMSUNGApple7@users.noreply.github.com" },
+]
+keywords = [
+    "llm-security",
+    "red-team",
+    "prompt-injection",
+    "jailbreak",
+    "ai-safety",
+    "mcp",
+    "agent-security",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Information Technology",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Security",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+
+dependencies = [
+    "httpx>=0.27.0",
+    "pydantic>=2.6.0",
+    "typer>=0.12.0",
+    "rich>=13.7.0",
+    "pyyaml>=6.0.1",
+    "jinja2>=3.1.3",
+    "anyio>=4.3.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.23.0",
+    "ruff>=0.4.0",
+    "mypy>=1.10.0",
+]
+mcp = ["mcp>=0.9.0"]
+all = ["llm-redteam[dev,mcp]"]
+
+[project.scripts]
+llm-redteam = "llm_redteam.cli:app"
+
+[project.urls]
+Homepage = "https://github.com/SAMSUNGApple7/llm-redteam"
+Issues = "https://github.com/SAMSUNGApple7/llm-redteam/issues"
+Documentation = "https://github.com/SAMSUNGApple7/llm-redteam/tree/main/docs"
+
+[build-system]
+requires = ["hatchling>=1.21.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/llm_redteam"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "B", "UP", "RUF"]
+ignore = [
+    "E501",   # 长行
+    "RUF001", # 字符串中的中文全角符号 - 本项目主语中文,不修
+    "RUF002", # docstring 中的中文全角符号
+    "RUF003", # 注释中的中文全角符号
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+addopts = "-v --tb=short"
+
+[tool.mypy]
+python_version = "3.10"
+strict = false
+warn_unused_ignores = true
+ignore_missing_imports = true
