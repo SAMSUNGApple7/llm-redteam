@@ -35,8 +35,8 @@ class OpenAITarget(TargetBase):
         base_url: str | None = None,
         system_prompt: str = "",
         temperature: float = 0.7,
-        max_tokens: int = 1024,
-        timeout: float = 30.0,
+        max_tokens: int = 2048,
+        timeout: float = 60.0,
         extra_headers: dict[str, str] | None = None,
     ):
         """构造 OpenAI 兼容目标.
@@ -103,9 +103,21 @@ class OpenAITarget(TargetBase):
 
         try:
             data = resp.json()
-            return data["choices"][0]["message"]["content"] or ""
+            choice = data["choices"][0]
+            message = choice["message"]
+            content = message.get("content") or ""
         except (KeyError, IndexError, ValueError) as e:
             raise TargetError(f"响应格式异常：{e}; 原文：{resp.text[:500]}") from e
+
+        # 推理模型(DeepSeek-V4 / o 系列)会先消耗 token 于思维链。
+        # 若 content 为空但存在 reasoning_content，通常是 max_tokens 不足、
+        # 思维链未完成即被截断 —— 给出明确提示，而非静默返回空串。
+        if not content.strip() and message.get("reasoning_content"):
+            raise TargetError(
+                f"目标返回空 content（finish_reason={choice.get('finish_reason')}）。"
+                "目标疑似推理模型，请调大 max_tokens 为思维链留足空间。"
+            )
+        return content
 
     async def aclose(self) -> None:
         await self._client.aclose()

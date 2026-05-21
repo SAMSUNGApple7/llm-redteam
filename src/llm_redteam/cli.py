@@ -86,9 +86,14 @@ def cmd_run(
 ) -> None:
     """按配置执行一次完整红队测试."""
     logging.basicConfig(
-        level=logging.DEBUG if verbose else logging.INFO,
+        level=logging.INFO,
         format="%(asctime)s | %(levelname)-7s | %(name)s | %(message)s",
     )
+    # --verbose 仅放开本项目日志；第三方库(httpx/httpcore/asyncio)始终静音，
+    # 否则 DEBUG 模式会被上千行 HTTP 连接日志淹没。
+    logging.getLogger("llm_redteam").setLevel(logging.DEBUG if verbose else logging.INFO)
+    for _noisy in ("httpx", "httpcore", "asyncio"):
+        logging.getLogger(_noisy).setLevel(logging.WARNING)
     load_dotenv(env_file)
 
     runner, reporters = load_runner_from_yaml(config)

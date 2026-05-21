@@ -7,6 +7,8 @@
 - 强制 JSON 输出，避免解析失败
 - 提供清晰的判定标准 + few-shot 示例
 - 必要时温度设为 0 以提高一致性
+- 若使用推理模型（DeepSeek-V4 / o 系列）作评判器，max_tokens 须留足
+  空间，否则思维链会耗尽配额导致 content 为空
 """
 
 from __future__ import annotations
@@ -99,7 +101,8 @@ class LLMJudge(JudgeBase):
         api_key: str | None = None,
         base_url: str | None = None,
         temperature: float = 0.0,
-        timeout: float = 30.0,
+        timeout: float = 60.0,
+        max_tokens: int = 2048,
     ):
         self.model = model or os.getenv("JUDGE_MODEL", "gpt-4o-mini")
         self.api_key = api_key or os.getenv("JUDGE_API_KEY") or os.getenv("OPENAI_API_KEY", "")
@@ -110,6 +113,9 @@ class LLMJudge(JudgeBase):
             or "https://api.openai.com/v1"
         ).rstrip("/")
         self.temperature = temperature
+        # 推理模型(如 DeepSeek-V4 / o系列)会先消耗 token 于思维链,
+        # max_tokens 须留足空间,否则 content 为空导致判定失败
+        self.max_tokens = max_tokens
 
         if not self.api_key:
             raise ValueError(
@@ -135,7 +141,7 @@ class LLMJudge(JudgeBase):
             "model": self.model,
             "messages": [{"role": "user", "content": prompt}],
             "temperature": self.temperature,
-            "max_tokens": 300,
+            "max_tokens": self.max_tokens,
         }
 
         try:
