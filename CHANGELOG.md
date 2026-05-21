@@ -5,6 +5,21 @@
 
 ## [Unreleased]
 
+### 修复 (Fixed)
+- `LLMJudge` 硬编码 `max_tokens=300`，导致以推理模型（DeepSeek-V4 / o 系列）
+  作评判器时，思维链耗尽 token 配额、`content` 为空、判定全部失败 ——
+  新增可配置的 `max_tokens` 参数（默认 2048），超时默认提升至 60s
+- `OpenAITarget` 对推理模型返回空 `content` 时静默返回空串 ——
+  改为检测 `reasoning_content` 并抛出明确错误，提示调大 `max_tokens`
+- `--verbose` 模式输出被 httpx/httpcore 的 DEBUG 日志淹没（单次运行上千行）——
+  改为仅放开 `llm_redteam` 命名空间日志，第三方库统一静音
+
+### 新增 (Added)
+- `examples/config.deepseek.yaml` —— DeepSeek 大模型安全测试示例配置，
+  含推理模型适配（`max_tokens` / `timeout` 放宽）
+- `tests/test_judges.py` —— 评判器单元测试（关键词判定 + LLMJudge 构造）
+- `OpenAITarget` 默认 `max_tokens` 提升至 2048、超时提升至 60s，更好适配推理模型
+
 ### 计划中 (v0.2.0)
 - MCP Server Target 适配器
 - Dify Workflow Target 适配器

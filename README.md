@@ -100,6 +100,29 @@ start reports/report.html        # Windows
 > llm-redteam list-attacks
 > ```
 
+## 测试国产大模型（DeepSeek 等）
+
+DeepSeek、通义千问、Kimi、智谱 GLM 等均提供 OpenAI 兼容接口，
+直接复用 `openai` 类型的 target 即可，**无需额外代码**。
+
+以 DeepSeek 为例，在 `.env` 中配置：
+
+```bash
+OPENAI_API_KEY=sk-你的DeepSeek密钥
+OPENAI_BASE_URL=https://api.deepseek.com/v1
+OPENAI_MODEL=deepseek-v4-pro
+```
+
+然后运行内置的 DeepSeek 示例配置：
+
+```bash
+llm-redteam run --config examples/config.deepseek.yaml
+```
+
+> 💡 **推理模型注意**：DeepSeek-V4、OpenAI o 系列等推理模型会先生成思维链
+> 再输出答案，须把 `max_tokens` 调大（示例配置已设为 4096），
+> 否则思维链会耗尽 token 配额导致响应为空。
+
 ## 攻击插件清单（v0.1.0）
 
 | 类别 | 攻击名 | 描述 | 状态 |
